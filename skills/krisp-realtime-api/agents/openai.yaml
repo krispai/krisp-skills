@@ -1,0 +1,4 @@
+interface:
+  display_name: "Krisp Realtime API"
+  short_description: "Krisp voice translation, voice isolation and noise cancellation"
+  default_prompt: "Use $krisp-realtime-api to add live voice translation to my web app with Krisp."

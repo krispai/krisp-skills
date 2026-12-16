@@ -1,0 +1,22 @@
+[
+  {"query": "can you add a 'translate my mic to spanish' button to our web app using Krisp voice translation? the translated audio should play back right away", "should_trigger": true},
+  {"query": "translate /data/calls/2026-10-01-sales.wav from german to english with krisp and save the translated audio plus the english text of each utterance, python", "should_trigger": true},
+  {"query": "how do I get a krisp session token from my django backend and hand it to the browser so it can open the streaming socket without exposing our key?", "should_trigger": true},
+  {"query": "clean noisy call-center audio in real time with the krisp voice isolation api before it goes to our analytics pipeline, python asyncio", "should_trigger": true},
+  {"query": "krisp voice translation keeps closing my socket with invalid_client_hello, audio.sample_rate must be 16000 - my webrtc audio is 48k float32. fix my capture pipeline (src/audio/capture.ts)", "should_trigger": true},
+  {"query": "remove background noise from our telephony audio in real time with the krisp noise cancellation api, nc-tel, python", "should_trigger": true},
+  {"query": "i get invalid_frame_duration from wss://streaming.krisp.ai/noise-cancellation when i stream my 32 kHz capture. what frame size does nc-pro want?", "should_trigger": true},
+  {"query": "which usage_type do I pass when I mint a krisp session token for the noise cancellation endpoint, and how do I send it from node?", "should_trigger": true},
+  {"query": "our krisp voice-isolation stream ends with an error after the first frame. we send 20 ms chunks of 16 kHz pcm. what's wrong?", "should_trigger": true},
+  {"query": "clean studio.wav (32 kHz mono) with krisp's HD noise model and write cleaned.wav", "should_trigger": true},
+  {"query": "add realtime voice translation to our app using the azure speech translation websocket api, we have the key on an express server", "should_trigger": false},
+  {"query": "denoise the microphone in our browser app with rnnoise compiled to wasm", "should_trigger": false},
+  {"query": "integrate the krisp browser sdk noise filter into our webrtc call so mic noise is removed on the user's device", "should_trigger": false},
+  {"query": "set up the krisp VIVA SDK voice isolation model inside our python pipecat agent server, running locally on cpu", "should_trigger": false},
+  {"query": "pull our team's krisp sdk usage for last month from the usage api and chart minutes per day by api key", "should_trigger": false},
+  {"query": "summarize my krisp meeting notes from yesterday's standup and list the action items assigned to me", "should_trigger": false},
+  {"query": "our twilio media stream sends 8khz mulaw. convert it to 16khz pcm16 in python so we can feed it to a local whisper model", "should_trigger": false},
+  {"query": "the krisp desktop app noise cancellation stopped working with zoom on my mac after the update, how do i fix it", "should_trigger": false},
+  {"query": "add krisp noise cancellation to the microphone input of our electron app using the krisp desktop sdk", "should_trigger": false},
+  {"query": "set up the krisp rtc sdk noise cancellation filter in our jitsi deployment so every participant's mic is cleaned on-device", "should_trigger": false}
+]

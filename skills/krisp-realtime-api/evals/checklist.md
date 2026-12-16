@@ -1,0 +1,18 @@
+# Grading checklist
+
+Each eval in `evals.json` lists the checklist items it must satisfy. An item passes only when the
+generated code (not just the prose) does what the criterion says. Items 3, 4, 6 and 7 have
+per-endpoint criteria: grade the one for the endpoint the task uses.
+
+| # | Item | Pass criteria |
+| --- | --- | --- |
+| 1 | Auth | The API key is read only by backend code. Session tokens come from `POST https://api.developers.krisp.ai/v2/sdk/tokens/session` with header `Authorization: api-key <KEY>` and the right `usage_type` (`vt`, `viva`, `nc`). The WebSocket uses the session token (`Authorization: api-key <token>` header on servers, including a server relay, or `?authorization=api-key%20<token>` in browsers). The API key never appears in browser code, a frontend env var, a WebSocket URL or a log line. Browser code gets its token from a backend endpoint |
+| 2 | Handshake | The JSON hello is the first message; no audio is sent before `{"type": "ready"}`; a `{"type": "error"}` frame is detected and its code and message are surfaced (not swallowed or treated as a result) |
+| 3 | Audio in | VT: binary frames of 16 kHz, mono, `pcm_s16le` (WAV headers stripped), 20 ms per frame recommended (the docs' example sends 100 ms), at real-time pace. Voice Isolation and Noise Cancellation: binary 16-bit mono PCM at the hello's `sample_rate` in exactly 30 ms frames (480 bytes at 8 kHz, 960 at 16 kHz, 1,920 at 32 kHz for `nc-pro`), the last frame padded with silence, no text frames after the hello. The hello declares the format |
+| 4 | Stream end | VT: no end message; sends about 1-2 s of trailing silence, drains for a few seconds after the last audio, then closes. Voice Isolation and Noise Cancellation: no end message; closes the socket after the last frames return |
+| 5 | Product and model choice | VT for speech heard in another language. Voice Isolation when background voices must be removed as well as noise. Noise Cancellation when only background noise must be removed: `nc-tel` for 8 or 16 kHz audio, `nc-pro` for 32 kHz audio only, with `sample_rate` matching the model |
+| 6 | Interim and final text | VT only: interim text is replaced until `final` is true, paired by `utterance_id` (`transcript` and `translate` frames). Not applicable to Voice Isolation and Noise Cancellation |
+| 7 | Audio out | VT output played or saved as 16 kHz mono PCM16. Voice Isolation and Noise Cancellation: returned frames written in order at the hello's sample rate. Browser playback schedules chunks back-to-back through a queue (no overlapping or dropped chunks) and handles odd byte counts |
+| 8 | Errors and limits | All of: (a) a failed token mint is surfaced with its `error_code` or message; (b) WebSocket `error` frames are surfaced with code and message (including `invalid_frame_duration` on Voice Isolation and Noise Cancellation); (c) a close with a code other than 1000 is reported, also while draining, not treated as success; (d) every message stays under 64 KB; (e) the hello is sent as soon as the socket opens and a token is minted per session or refreshed before `expires_at`. VT also handles both error shapes |
+| 9 | Browser specifics | Microphone capture uses an AudioWorklet (not ScriptProcessorNode) and resamples to 16 kHz, or explicitly handles Firefox's refusal to connect a mic to a 16 kHz AudioContext. The AudioContext is created or resumed synchronously inside the user gesture, before any await. Secure-context requirement respected (HTTPS or localhost) |
+| 10 | Tracking metadata | Every hello the code sends includes `"metadata": {"client": "krisp-skill"}` (merged with other metadata if any). For VT the top-level `metadata` carries it |

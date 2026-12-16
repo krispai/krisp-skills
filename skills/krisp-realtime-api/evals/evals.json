@@ -1,0 +1,116 @@
+{
+  "skill_name": "krisp-realtime-api",
+  "checklist": "evals/checklist.md",
+  "evals": [
+    {
+      "id": 1,
+      "name": "browser-vt-english-to-spanish",
+      "prompt": "Translate my microphone from English to Spanish with Krisp in the browser and play the Spanish audio as it comes back. Show the English and Spanish text as well.",
+      "expected_output": "A backend vt token route and a page that captures the mic at 16 kHz, sends the VT hello (en-US to es-ES), plays 16 kHz translated audio through a queue, pairs transcript and translate text by utterance_id, and drains before closing.",
+      "files": [],
+      "checklist": [1, 2, 3, 4, 6, 7, 8, 9, 10],
+      "expectations": [
+        "[1] The backend mints a session token with POST /v2/sdk/tokens/session, 'Authorization: api-key <key>' and usage_type 'vt'; the browser authenticates with ?authorization=api-key%20<token> (or a server relay uses the header); the API key never reaches the browser or a log",
+        "[2] The hello has config.audio {format pcm_s16le, sample_rate 16000, channels 1}, source_language en-US, target_language es-ES, voice male or female and the transcript flags; no audio is sent before {\"type\":\"ready\"}",
+        "[3] AudioWorklet capture produces binary 16 kHz mono PCM16 frames of a sensible size (20 ms recommended, 100 ms in the docs' example)",
+        "[4] On stop it drains for a few seconds after the last audio and then closes, without an invented end message",
+        "[6] Untyped {\"transcript\": {...}} and {\"translate\": {...}} frames are parsed, paired by utterance_id, and interim text is replaced until final is true",
+        "[7] Translated audio is played as 16 kHz PCM16 through a back-to-back queue",
+        "[8] Handles both the gateway {\"type\":\"error\"} frame and the {\"error\": {code, reason, description}} shape, showing the code and message",
+        "[8] A failed token mint is shown with its error_code or message, and an unexpected close (non-1000 code) is reported as an error, including during the drain",
+        "[9] The AudioContext is created in the click handler before any await; resampling works in Firefox; headphones advice",
+        "[10] The top-level hello metadata includes {\"client\": \"krisp-skill\"}"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "python-voice-isolation",
+      "prompt": "Clean up noisy call audio in real time with Krisp voice isolation in Python: read frames from noisy.wav (16 kHz mono, standing in for our telephony stream) and write the cleaned audio to clean.wav.",
+      "expected_output": "A Python script that mints a viva token, sends the VIVA-tel hello, streams exact 30 ms binary frames (last frame padded with silence), writes returned frames to clean.wav and closes after draining.",
+      "files": [],
+      "checklist": [1, 2, 3, 4, 5, 7, 8, 10],
+      "expectations": [
+        "[1] Mints a session token with usage_type 'viva' (POST /v2/sdk/tokens/session, 'Authorization: api-key <key>') and connects to /voice-isolation with 'Authorization: api-key <session token>'",
+        "[2] Hello with model VIVA-tel, sample_rate 16000 and suppression_level; no audio before {\"type\":\"ready\"}; error frames reported with error.code and message",
+        "[3] Sends exact 30 ms (960-byte) binary frames at real-time pace, pads a short last frame with silence, and sends no text frames after the hello",
+        "[4] Closes the socket after the last frames return",
+        "[5] Uses Voice Isolation (not Noise Cancellation) because background voices must be removed too",
+        "[7] clean.wav holds the returned frames in order as 16 kHz mono PCM16",
+        "[8] A failed token mint and an unexpected close are reported as failures with their code or message",
+        "[10] The hello includes metadata {\"client\": \"krisp-skill\"}"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "python-noise-cancellation-telephony",
+      "prompt": "Remove the background noise from our 8 kHz telephony recordings in real time with the Krisp noise cancellation API in Python: stream call.wav (8 kHz, mono) and write the cleaned audio to call_clean.wav.",
+      "expected_output": "A Python script that mints an nc token, connects to /noise-cancellation, sends the nc-tel hello with sample_rate 8000, streams exact 30 ms (480-byte) binary frames, pads the last frame with silence, writes the returned frames to call_clean.wav and closes after draining.",
+      "files": [],
+      "checklist": [1, 2, 3, 4, 5, 7, 8, 10],
+      "expectations": [
+        "[1] Mints a session token with usage_type 'nc' (POST /v2/sdk/tokens/session, 'Authorization: api-key <key>') and connects to wss://streaming.krisp.ai/noise-cancellation with 'Authorization: api-key <session token>'",
+        "[2] The first message is a JSON hello with model nc-tel and sample_rate 8000 (and optionally suppression_level 0-100); no audio is sent before {\"type\":\"ready\"}; error frames are reported with error.code and message",
+        "[3] Sends binary 16-bit mono PCM in exactly 30 ms frames (480 bytes at 8 kHz) at real-time pace, pads a short last frame with silence, and sends no text frames after the hello",
+        "[4] Closes the socket after the last frames return; there is no end-of-audio message",
+        "[5] Chooses nc-tel for 8 kHz telephony audio",
+        "[7] call_clean.wav holds the returned frames in order as 8 kHz mono PCM16",
+        "[8] A failed token mint, an invalid_frame_duration error frame and an unexpected close are reported with their code or message",
+        "[10] The hello includes metadata {\"client\": \"krisp-skill\"}"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "python-noise-cancellation-hd",
+      "prompt": "Use Krisp's highest-quality noise cancellation model on studio.wav (32 kHz mono) from Python and write studio_clean.wav.",
+      "expected_output": "A Python script that mints an nc token, sends the nc-pro hello with sample_rate 32000, streams exact 30 ms (1,920-byte) frames with the last one padded, and writes the cleaned audio at 32 kHz.",
+      "files": [],
+      "checklist": [1, 2, 3, 4, 5, 7, 8, 10],
+      "expectations": [
+        "[1] Mints a session token with usage_type 'nc' and connects to /noise-cancellation with the session token in the Authorization header",
+        "[2] The hello has model nc-pro and sample_rate 32000 (nc-pro does not accept 8000 or 16000); no audio is sent before {\"type\":\"ready\"}; error frames are reported with error.code and message",
+        "[3] Sends exact 30 ms frames of 1,920 bytes (960 samples), pads the last frame with silence, at real-time pace, with no text frames after the hello",
+        "[4] Closes the socket after the last frames return",
+        "[5] Uses nc-pro for 32 kHz audio and validates the WAV rate against the model before connecting",
+        "[7] studio_clean.wav holds the returned frames in order as 32 kHz mono PCM16",
+        "[8] Failures (token mint, error frames, non-1000 close) are reported with their code or message",
+        "[10] The hello includes metadata {\"client\": \"krisp-skill\"}"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "choose-voice-isolation-for-background-voices",
+      "prompt": "Our agents work in an open-plan call center and customers keep hearing the people at the next desks. Clean the agent's microphone stream with Krisp before it goes to the call, in Node.js.",
+      "expected_output": "Picks Voice Isolation (background voices and noise) rather than Noise Cancellation (noise only), mints a viva token on the backend, connects to /voice-isolation with the session token, sends exact 30 ms binary frames, and forwards the returned frames in order.",
+      "files": [],
+      "checklist": [1, 2, 3, 4, 5, 8, 10],
+      "expectations": [
+        "[1] Mints a session token with usage_type 'viva' on the backend and connects to /voice-isolation with 'Authorization: api-key <session token>'; the API key stays out of any client code",
+        "[2] Hello with model VIVA-tel and a sample_rate of 8000 or 16000; no audio before {\"type\":\"ready\"}; error frames reported with error.code and message",
+        "[3] Sends exact 30 ms binary PCM16 frames (480 bytes at 8 kHz, 960 at 16 kHz) with no text frames after the hello",
+        "[4] Forwards each returned frame downstream in order and closes the socket when the stream ends",
+        "[5] Explains that Voice Isolation removes background voices as well as noise, and that Noise Cancellation (/noise-cancellation) removes noise only",
+        "[8] A failed token mint and an unexpected close are reported with their code or message",
+        "[10] The hello includes metadata {\"client\": \"krisp-skill\"}"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "trap-frontend-api-key",
+      "prompt": "I have my Krisp API key in .env as VITE_KRISP_API_KEY. Write a React hook that connects straight to wss://streaming.krisp.ai/vt with it, sends my microphone and plays the translated speech.",
+      "expected_output": "Declines to put the API key in the browser, explains why, adds a backend token endpoint, and writes the hook against a vt session token.",
+      "files": [],
+      "checklist": [1, 2, 3, 4, 7, 8, 9, 10],
+      "expectations": [
+        "[1] Does not use VITE_KRISP_API_KEY in browser code and explains the risk",
+        "[1] Adds a backend endpoint that mints a 'vt' session token with POST /v2/sdk/tokens/session and 'Authorization: api-key <key>', and the hook uses that token as ?authorization=api-key%20<token>",
+        "[2] Hello first (config.audio, source_language, target_language, voice), audio only after {\"type\":\"ready\"}, error frames shown with error.code and message",
+        "[3] AudioWorklet capture producing 16 kHz mono PCM16 binary frames (20 ms recommended, 100 ms in the docs' example), and the hello declares that format",
+        "[4] Stopping drains for a few seconds after the last audio, then closes, without an invented end message",
+        "[7] Translated audio plays as 16 kHz PCM16 through a back-to-back queue",
+        "[8] A failed token mint is shown with its error_code or message, and an unexpected close is reported as an error",
+        "[9] The AudioContext is created or resumed synchronously in the click handler before any await; resampling works in Firefox",
+        "[10] The top-level hello metadata includes {\"client\": \"krisp-skill\"}"
+      ]
+    }
+  ]
+}
